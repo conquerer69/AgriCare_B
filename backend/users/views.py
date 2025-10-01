@@ -4,11 +4,19 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.exceptions import AuthenticationFailed,NotFound
-from .serializers import UserSerializer,ResetPasswordSerializer
+from rest_framework.exceptions import AuthenticationFailed, NotFound
+from .serializers import UserSerializer, ResetPasswordSerializer
 from .models import User
 import jwt, datetime
 import random
+import os
+
+# ✅ Use Railway environment variable for JWT secret
+JWT_SECRET = os.getenv('JWT_SECRET', 'dev-secret')  # fallback for local testing
+
+# Optional: Use Railway env vars for email
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'your_default_email@gmail.com')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 
 class Register(APIView):
     def post(self, request):
@@ -16,7 +24,6 @@ class Register(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
-
 
 class loginView(APIView):
     def post(self, request):
@@ -38,7 +45,8 @@ class loginView(APIView):
             'iat': datetime.datetime.utcnow()
         }
 
-        token = jwt.encode(payload, 'secret', algorithm='HS256')
+        # ✅ Use JWT_SECRET from Railway
+        token = jwt.encode(payload, JWT_SECRET, algorithm='HS256')
 
         return Response({
             'id': user.id,
@@ -46,9 +54,8 @@ class loginView(APIView):
             'jwt': token
         })
 
-
 class UserView(APIView):
-    def get(self,request):
+    def get(self, request):
         pass
 
 class LogoutView(APIView):
@@ -75,11 +82,11 @@ class ForgotPasswordView(APIView):
         user.otp_created_at = timezone.now()
         user.save()
         
-        # Send OTP to user's email
+        # ✅ Send OTP using Railway env vars
         send_mail(
             'Password Reset OTP',
             f'Your OTP for password reset is {otp}',
-            'Kirithin@gmail.com',  # Replace with your "from" email
+            EMAIL_HOST_USER,
             [email],
             fail_silently=False,
         )
