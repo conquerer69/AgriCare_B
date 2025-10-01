@@ -2,15 +2,17 @@ from django.http import JsonResponse
 from rest_framework.decorators import api_view
 from .ml_model import predict_image
 from PIL import Image, UnidentifiedImageError
-import os;
-import json;
-from django.views.decorators.csrf import csrf_exempt;
+import os
+import json
+from django.views.decorators.csrf import csrf_exempt
 import google.generativeai as genai
 
-API_KEY = os.getenv('API_KEY')
+# ✅ Get API key from Railway environment variable
+API_KEY = os.getenv('GEMINI_API_KEY')  # <- set this in Railway variables
 
 genai.configure(api_key=API_KEY)
 gemini_model = genai.GenerativeModel('gemini-2.5-flash')
+
 
 @api_view(['POST'])
 def predict(request):
@@ -34,10 +36,6 @@ def predict(request):
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': f'Error opening image: {str(e)}'})
 
-        # Check if the image is valid
-        if image is None:
-            return JsonResponse({'status': 'error', 'message': 'Failed to open the image. Please check the file.'})
-
         # Pass the image to the prediction function
         result = predict_image(image)
 
@@ -45,6 +43,7 @@ def predict(request):
         return JsonResponse({'status': 'success', 'result': result})
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)})
+
 
 @csrf_exempt
 def get_disease_info(request):
@@ -60,34 +59,7 @@ def get_disease_info(request):
             # Prepare the prompt for the Gemini API
             customer_prompt = f"""
             You are an agriculture expert. Explain the plant disease "{disease_name}" in very simple English for farmers.  
-
-            Use these exact headings and only bullet points (no sentences).  
-
-            *Overview*  
-            - Name of the disease and crop it affects → use subheading  
-            - Short note → just plain bullet, no subheading  
-
-            *Symptoms*  
-            - 2–3 clear signs farmers can see → plain bullets, no subheadings  
-
-            *Causes*  
-            - Initial symptoms → use subheading  
-            - Later symptoms → use subheading  
-            - What spreads the disease → plain bullet  
-
-            *Prevention*  
-            - 2–3 simple practices farmers can follow → plain bullets  
-
-            *Treatment*  
-            - Fertilizer tip to keep plants healthy → plain bullet  
-            - 2–3 common fungicides or pesticides (only widely used names like Mancozeb, Captan, Copper spray) → plain bullets  
-
-            Guidelines:  
-            - Only use subheadings for: "Name of the disease and crop it affects", "Initial symptoms", "Later symptoms".  
-            - Avoid biological/scientific terms (e.g., no “necrotic lesions”, no “conidia”).  
-            - Use farmer-friendly, widely known terms like "spots", "rot", "fungus", "spray".  
-            - Keep bullets very short and practical.  
-            - No long explanations.
+            ...
             """
 
             # Use the Gemini model to generate content
