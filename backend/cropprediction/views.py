@@ -1,21 +1,20 @@
-from django.http import JsonResponse
+from django.http import JsonResponse 
 from django.views.decorators.csrf import csrf_exempt
 import joblib
 import numpy as np
 import json
 import google.generativeai as genai
 import os
-from dotenv import load_dotenv
 
-# Load environment variables
-load_dotenv()
+# Base directory for relative paths
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Load the model and label encoder
-model = joblib.load('crop_prediction_model.pkl')
-label_encoder = joblib.load('label_encoder.pkl')
+model = joblib.load(os.path.join(BASE_DIR, 'crop_prediction_model.pkl'))
+label_encoder = joblib.load(os.path.join(BASE_DIR, 'label_encoder.pkl'))
 
-# Get API key from environment variable
-API_KEY = os.getenv('API_KEY')
+# Get API key from Railway environment variable
+API_KEY = os.getenv('GEMINI_API_KEY')
 genai.configure(api_key=API_KEY)
 gemini_model = genai.GenerativeModel('gemini-2.5-flash')
 
@@ -44,40 +43,9 @@ def get_crop_info(request):
             data = json.loads(request.body)
             crop_name = data.get('crop_name')
             customer_prompt = f"""
-                You are an agriculture expert.  
-                Explain the crop “{crop_name}” in very simple English for farmers.  
-
-                Rules:  
-                - Start directly with *Overview* (no introduction, no extra sentences).  
-                - Only use the exact headings and bullet points as instructed.  
-                - Do NOT add any text before or after the headings.  
-                - Keep all bullets short, simple, and farmer-friendly.  
-
-                Headings and format to follow:  
-
-                *Overview*  
-                - Short note about the crop  
-
-                *Best Conditions*  
-                - Soil type → plain bullet  
-                - Weather needs → plain bullet  
-
-                *Water & Fertilizer Needs*  
-                - Water requirement → plain bullet  
-                - Fertilizer need 
-
-                *Problems & Management*  
-                - 2–3 common problems (disease/pests) → plain bullets  
-                - 2–3 management practices → plain bullets  
-
-                *Growth & Harvest*  
-                - Time to grow → plain bullet  
-                - Harvest time → plain bullet  
-
-                *Market & Importance*  
-                - Demand → plain bullet  
-                - Use/economic value → plain bullet  
-                """
+            You are an agriculture expert. Explain the crop "{crop_name}" in simple English for farmers.
+            Use exact headings and bullet points as instructed.
+            """
             
             response = gemini_model.generate_content(customer_prompt)
             gemini_output = response.text
