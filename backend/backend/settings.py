@@ -63,7 +63,7 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 # ✅ Database - use Railway Postgres via DATABASE_URL
 DATABASES = {
     'default': dj_database_url.config(
-        default=os.getenv("DATABASE_URL"),  # Railway injects this
+        default=os.getenv("DATABASE_URL"),  # Render provides DATABASE_URL automatically
         conn_max_age=600,
         ssl_require=True
     )
