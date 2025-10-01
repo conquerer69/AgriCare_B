@@ -1,15 +1,21 @@
 from fastai.vision.all import load_learner
-import pathlib
+import os
 
-# Force pathlib to use WindowsPath if you're on a Windows machine
-temp = pathlib.PosixPath
-pathlib.PosixPath = pathlib.WindowsPath
+# Path to the model relative to this file
+MODEL_PATH = os.path.join(os.path.dirname(__file__), '..', 'export.pkl')
 
-# Load your model
-learn = load_learner('R:\AgriShare-main\AgriShare-main\export.pkl')
+# Lazy loading
+learn = None
+
+def get_model():
+    global learn
+    if learn is None:
+        learn = load_learner(MODEL_PATH)
+    return learn
 
 def predict_image(image):
-    pred, pred_idx, probs = learn.predict(image)
+    model = get_model()
+    pred, pred_idx, probs = model.predict(image)
     return {
         'prediction': str(pred),
         'confidence': float(probs[pred_idx])
